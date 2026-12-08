@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dream Dog Generator</title>
+    <style>
+        body {
+            --paper: #fbf0f5;
+            --tint: #f0daf0;
+            --ink: #743956;
+            margin: 0;
+            color: #302335;
+            background: var(--paper);
+            font-family: "Trebuchet MS", sans-serif;
+        }
+
+        main {
+            max-width: 62rem;
+            margin: auto;
+            padding: 1.5rem 1rem 3rem;
+        }
+
+        a { color: var(--ink); }
+
+        .intro {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            align-items: center;
+            gap: 1.5rem;
+            margin: 1.25rem 0;
+            padding: clamp(1.25rem, 4vw, 2.75rem);
+            border-radius: 1.5rem;
+            background: var(--tint);
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--ink);
+            font: 700 clamp(2rem, 5vw, 4rem)/1.05 Georgia, serif;
+        }
+
+        .intro p { line-height: 1.5; }
+
+        .intro img {
+            display: block;
+            width: min(100%, 14rem);
+            height: auto;
+            justify-self: center;
+            border-radius: 1rem;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+        }
+
+        .result {
+            display: grid;
+            justify-items: start;
+            align-content: start;
+            gap: 0.75rem;
+            padding: 1.25rem;
+            border: 1px solid var(--tint);
+            border-radius: 1rem;
+            background: #fff;
+        }
+
+        .result h2 {
+            margin: 0;
+            color: var(--ink);
+            font-size: 1rem;
+        }
+
+        .result p {
+            min-height: 2.5em;
+            margin: 0;
+            font: 700 1.4rem/1.25 Georgia, serif;
+        }
+
+        button {
+            padding: 0.65rem 1rem;
+            border: 1px solid var(--ink);
+            border-radius: 999px;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover { background: var(--paper); }
+
+        button:focus-visible, a:focus-visible {
+            outline: 2px solid var(--ink);
+            outline-offset: 3px;
+        }
+
+        .result button[aria-pressed="true"] { background: var(--tint); }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem 1rem;
+            margin-top: 1.25rem;
+        }
+
+        #shuffle {
+            background: var(--ink);
+            color: #fff;
+        }
+
+        #shuffle:hover { filter: brightness(0.85); }
+        #status { margin: 0; }
+
+        .postcard {
+            --pattern: radial-gradient(var(--tint) 2px, transparent 2px);
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border: 1px solid var(--tint);
+            border-radius: 1rem;
+            background-color: var(--paper);
+            background-image: var(--pattern);
+            background-size: 18px 18px;
+        }
+
+        body[data-pattern="stripes"] .postcard {
+            --pattern: repeating-linear-gradient(135deg, var(--tint) 0 3px, transparent 3px 9px);
+        }
+
+        body[data-pattern="checks"] .postcard {
+            --pattern: conic-gradient(var(--tint) 25%, transparent 0 50%, var(--tint) 0 75%, transparent 0);
+        }
+
+        .postcard > div {
+            padding: clamp(1rem, 4vw, 2rem);
+            border-radius: 0.6rem;
+            background: #fff;
+        }
+
+        .postcard h2 { margin: 0; color: var(--ink); font-size: 1rem; }
+        .postcard h3 { margin: 0.55rem 0; font: 700 clamp(1.5rem, 4vw, 2.4rem) Georgia, serif; }
+        .postcard p { margin: 0; line-height: 1.6; }
+
+        @media (max-width: 38rem) {
+            .intro, .results { grid-template-columns: 1fr; }
+            .result p { min-height: 0; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <a href="fromscratch.html">← Back to the dog collection</a>
+        <header class="intro">
+            <div>
+                <h1>Dream Dog Generator</h1>
+                <p>Shuffle to find your dog, your city, and your aesthetic. Keep the picks you love and roll again for the rest.</p>
+            </div>
+            <img src="assets/img/dream-dog-illustration.jpg" alt="Illustration of a woman in a black dress walking a dog" width="848" height="1200">
+        </header>
+
+        <div class="results">
+            <section class="result">
+                <h2>Dog breed</h2>
+                <p id="breed"></p>
+                <button type="button" aria-label="Keep dog breed" aria-pressed="false">Keep</button>
+            </section>
+            <section class="result">
+                <h2>City</h2>
+                <p id="city"></p>
+                <button type="button" aria-label="Keep city" aria-pressed="false">Keep</button>
+            </section>
+            <section class="result">
+                <h2>Aesthetic</h2>
+                <p id="aesthetic"></p>
+                <button type="button" aria-label="Keep aesthetic" aria-pressed="false">Keep</button>
+            </section>
+        </div>
+
+        <div class="actions">
+            <button id="shuffle" type="button">Shuffle my dream life</button>
+            <p id="status" role="status"></p>
+        </div>
+        <section class="postcard">
+            <div>
+                <h2>Your dream-life postcard</h2>
+                <h3 id="postcard-title"></h3>
+                <p id="postcard-scene"></p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const themes = {
+            "Fairytale cottagecore": ["#f3f6e9", "#dce8cc", "#405932", "dots", "Wildflower Morning", "wandering past garden gates with a basket of fresh bread"],
+            "Vintage bookshop": ["#f8efe4", "#e6d6bd", "#6b4933", "stripes", "One More Chapter", "browsing secondhand books while your dog naps by the window"],
+            "Seaside summer": ["#ebf8fb", "#cce8ed", "#22596a", "stripes", "Salt Air and Sandy Paws", "sharing a slow walk along the waterfront"],
+            "Pastel diner": ["#fff0f5", "#f6d2e3", "#8b3557", "checks", "The Corner Booth", "sipping a strawberry milkshake at a sidewalk table"],
+            "Rainy-day café": ["#f0f2f8", "#dbe0ed", "#454f73", "dots", "Rain on the Windows", "watching the drizzle from a snug café table"],
+            "Alpine cabin": ["#edf4f1", "#d4e4dd", "#34594b", "checks", "A Cabin Kind of Day", "heading back to a cozy cabin after a long walk"],
+            "Botanical garden": ["#edf6ea", "#d0e6ce", "#305c39", "dots", "Among the Green Leaves", "taking the long way home past lush gardens"],
+            "Disco glam": ["#faf0fa", "#edcfeb", "#732d6b", "dots", "After the Glitter", "taking an evening stroll past neon lights in matching sparkly accessories"],
+            "Countryside picnic": ["#fff8e9", "#f2dfb6", "#6e5326", "checks", "Picnic for Two", "unfolding a gingham blanket and opening a basket of snacks"],
+            "Old Hollywood": ["#fbf1ed", "#ecd5cd", "#713b45", "stripes", "Golden Hour Premiere", "walking under glowing theater marquees with your dog in a little bow tie"],
+            "Moonlit garden": ["#efedfb", "#dcd5f3", "#4d3c79", "dots", "A Walk by Moonlight", "following lantern-lit paths after sunset"],
+            "Cozy knitwear": ["#fbefe8", "#efd7ca", "#774633", "checks", "Sweater Weather", "heading out in matching sweaters for a brisk morning walk"],
+        };
+
+        const choices = {
+            breed: [
+                "Scottish Terrier", "Dachshund", "English Setter", "Poodle", "Samoyed",
+                "Corgi", "Whippet", "Golden Retriever", "Bichon Frisé", "Shiba Inu",
+                "Miniature Schnauzer", "Bernese Mountain Dog"
+            ],
+            city: [
+                "Kyoto, Japan", "Edinburgh, Scotland", "Lisbon, Portugal", "Marrakesh, Morocco",
+                "Vancouver, Canada", "Mexico City, Mexico", "Buenos Aires, Argentina",
+                "Helsinki, Finland", "Melbourne, Australia", "Singapore", "Cape Town, South Africa",
+                "Copenhagen, Denmark"
+            ],
+            aesthetic: Object.keys(themes)
+        };
+
+        const cards = Object.entries(choices).map(([id, options]) => {
+            const result = document.getElementById(id);
+            const keepButton = result.parentElement.querySelector("button");
+
+            keepButton.addEventListener("click", () => {
+                const keep = keepButton.getAttribute("aria-pressed") === "false";
+                keepButton.setAttribute("aria-pressed", String(keep));
+                keepButton.textContent = keep ? "Kept" : "Keep";
+            });
+
+            return { result, keepButton, options };
+        });
+        const status = document.getElementById("status");
+        const postcardTitle = document.getElementById("postcard-title");
+        const postcardScene = document.getElementById("postcard-scene");
+
+        function shuffle() {
+            const openCards = cards.filter(({ keepButton }) => keepButton.getAttribute("aria-pressed") === "false");
+            if (openCards.length === 0) {
+                status.textContent = "All three picks are kept. Select a Kept button to reroll that pick.";
+                return;
+            }
+
+            for (const { result, options } of openCards) {
+                const available = options.filter(option => option !== result.textContent);
+                const index = Math.floor(Math.random() * available.length);
+                result.textContent = available[index];
+            }
+
+            const [breed, city, aesthetic] = cards.map(({ result }) => result.textContent);
+            const [paper, tint, ink, pattern, title, scene] = themes[aesthetic];
+            document.body.style.setProperty("--paper", paper);
+            document.body.style.setProperty("--tint", tint);
+            document.body.style.setProperty("--ink", ink);
+            document.body.dataset.pattern = pattern;
+            postcardTitle.textContent = `${title} in ${city.split(",")[0]}`;
+            postcardScene.textContent = `Greetings from ${city}! You and your ${breed} are ${scene}.`;
+            status.textContent = `Postcard ready for ${breed}, ${city}, and ${aesthetic}.`;
+        }
+
+        document.getElementById("shuffle").addEventListener("click", shuffle);
+        shuffle();
+    </script>
+</body>
+</html>
